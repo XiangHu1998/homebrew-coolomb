@@ -1,6 +1,6 @@
 cask "coolomb" do
   version "0.1.0"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "ec9d1ef453405fb1c565989976873f5e862920008b99b09ceb53773fe40bab17"
 
   url "https://github.com/XiangHu1998/Coolomb/releases/download/v#{version}/Coolomb-#{version}.dmg"
   name "Coolomb"
