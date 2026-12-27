@@ -1,0 +1,42 @@
+# Points the cask at the latest Coolomb release.
+name: Update cask
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: update-cask
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Update the version and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --repo XiangHu1998/Coolomb --exclude-drafts --exclude-pre-releases \
+            --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          if [ -z "$tag" ]; then
+            echo "Coolomb has no release yet."
+            exit 0
+          fi
+          export VERSION=${tag#v}
+          gh release download "$tag" --repo XiangHu1998/Coolomb --pattern "Coolomb-$VERSION.dmg" --dir "$RUNNER_TEMP"
+          SHA256=$(sha256sum "$RUNNER_TEMP/Coolomb-$VERSION.dmg" | cut -d ' ' -f 1)
+          export SHA256
+          perl -pi -e '
+            s/^  version ".*"$/  version "$ENV{VERSION}"/;
+            s/^  sha256 ".*"$/  sha256 "$ENV{SHA256}"/;
+          ' Casks/coolomb.rb
+          git diff --quiet && exit 0
+          git config user.name XiangHu1998
+          git config user.email 313938089+XiangHu1998@users.noreply.github.com
+          git commit -am "chore: update Coolomb to $VERSION"
+          git push
